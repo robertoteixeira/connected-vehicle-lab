@@ -161,7 +161,7 @@ docs/BLE_PROTOCOL.md                  BLE protocol reference
 
 ## Backend
 
-The backend is an ASP.NET Core Minimal API targeting .NET 10. A hosted background service reads new messages from IoT Hub through its Event Hubs-compatible endpoint and logs their JSON payloads. Receipt of changing ESP32 speed readings has been verified. The API currently exposes only a process health endpoint; telemetry parsing, storage, and read endpoints are not implemented yet.
+The backend is an ASP.NET Core Minimal API targeting .NET 10. A hosted background service reads new messages from IoT Hub through its Event Hubs-compatible endpoint and logs their JSON payloads. Receipt of changing ESP32 speed readings has been verified. The consumer deserializes JSON into a typed payload and rejects malformed messages, missing speed values, and speeds outside the simulator's finite 0–180 km/h range. Rejected messages are logged and skipped. The API currently exposes only a process health endpoint; telemetry storage and read endpoints are not implemented yet.
 
 Configure the `IoTHub:EventHubConnectionString` key with .NET User Secrets for `backend/VehicleLab.Api`. Use the Event Hubs-compatible connection string with service-connect permissions, not an ESP32 device connection string. User Secrets stores the value outside the repository; never commit it in application settings.
 
@@ -178,6 +178,17 @@ curl -i http://localhost:5050/health
 ```
 
 Expected response: HTTP 200 with `{"status":"ok"}`. This checks that the API is responding, not Azure connectivity. Local HTTP is used for this development check. The consumer uses `$Default` and starts at new events on each restart; it does not save checkpoints or recover missed messages. Ctrl+C cancels the receive loop and disposes the client. The ESP32 currently needs a restart and Wi-Fi provisioning to obtain a new SAS token after its one-hour token expires.
+
+### C# formatting
+
+Formatting rules live in `backend/.editorconfig` (four spaces, LF line endings). Before committing C# changes, run:
+
+```bash
+dotnet format whitespace backend --folder
+git diff --check
+```
+
+To verify formatting without modifying files, add `--verify-no-changes` to the formatter command. This formatter applies C# whitespace rules; it does not format `.csproj` XML.
 
 ## Status and next steps
 
