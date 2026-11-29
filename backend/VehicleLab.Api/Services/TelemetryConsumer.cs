@@ -9,10 +9,13 @@ public sealed class TelemetryConsumer : BackgroundService
     private readonly IConfiguration configuration;
     private readonly ILogger<TelemetryConsumer> logger;
 
-    public TelemetryConsumer(IConfiguration configuration, ILogger<TelemetryConsumer> logger)
+    private readonly LatestTelemetryStore telemetryStore;
+
+    public TelemetryConsumer(IConfiguration configuration, ILogger<TelemetryConsumer> logger, LatestTelemetryStore telemetryStore)
     {
         this.configuration = configuration;
         this.logger = logger;
+        this.telemetryStore = telemetryStore;
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -64,6 +67,13 @@ public sealed class TelemetryConsumer : BackgroundService
                     logger.LogWarning("Ignoring invalid telemetry speed");
                     continue;
                 }
+
+                var reading = new VehicleTelemetryReading(
+                    deviceId,
+                    payload.SpeedKph,
+                    DateTimeOffset.UtcNow
+                );
+                telemetryStore.Update(reading);
 
                 logger.LogInformation(
                     "Valid telemetry received: device={DeviceId}, speed={SpeedKph} km/h",
