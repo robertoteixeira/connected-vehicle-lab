@@ -37,13 +37,23 @@ public sealed class TelemetryConsumer : BackgroundService
                 startReadingAtEarliestEvent: false,
                 cancellationToken: stoppingToken))
             {
+                if (!received.Data.SystemProperties.TryGetValue(
+                    "iothub-connection-device-id",
+                    out var deviceIdValue) ||
+                    deviceIdValue is not string deviceId ||
+                    string.IsNullOrWhiteSpace(deviceId))
+                {
+                    logger.LogWarning("Ignoring telemetry without a device identity");
+                    continue;
+                }
+
                 VehicleTelemetryPayload? payload;
 
                 try
                 {
                     payload = JsonSerializer.Deserialize<VehicleTelemetryPayload>(received.Data.EventBody.ToString());
                 }
-                catch
+                catch (JsonException)
                 {
                     logger.LogWarning("Ignoring malformed telemetry JSON");
                     continue;
@@ -55,7 +65,10 @@ public sealed class TelemetryConsumer : BackgroundService
                     continue;
                 }
 
-                logger.LogInformation("Valid telemetry received: speed={SpeedKph} km/h", payload.SpeedKph);
+                logger.LogInformation(
+                    "Valid telemetry received: device={DeviceId}, speed={SpeedKph} km/h",
+                    deviceId,
+                    payload.SpeedKph);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
