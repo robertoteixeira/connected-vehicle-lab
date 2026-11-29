@@ -279,6 +279,6 @@ void loop() {
 
     if (now - lastCloudTelemetryMs >= CLOUD_TELEMETRY_INTERVAL_MS) {
         lastCloudTelemetryMs = now;
-        azureIoTManager.publishSpeed(vehicleState.speedKph);
+        azureIoTManager.publishTelemetry(vehicleState.speedKph, vehicleState.headlightsOn);
     }
 }

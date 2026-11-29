@@ -8,7 +8,7 @@ class AzureIoTManager {
    public:
     bool begin();
     void update();
-    bool publishSpeed(float speedKph);
+    bool publishTelemetry(float speedKph, bool headlightsOn);
 
    private:
     esp_mqtt_client_handle_t client_ = nullptr;
