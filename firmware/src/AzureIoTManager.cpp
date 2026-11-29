@@ -164,13 +164,14 @@ void AzureIoTManager::update() {
     Serial.println("Azure MQTT client started");
 }
 
-bool AzureIoTManager::publishSpeed(float speedKph) {
+bool AzureIoTManager::publishTelemetry(float speedKph, bool headlightsOn) {
     if (client_ == nullptr || !connected_.load()) {
         return false;
     }
 
     char payload[64];
-    snprintf(payload, sizeof(payload), "{\"speedKph\":%.1f}", speedKph);
+    snprintf(payload, sizeof(payload), "{\"speedKph\":%.1f,\"headlightsOn\":%s}", speedKph,
+             headlightsOn ? "true" : "false");
 
     const String topic = String("devices/") + AzureIoTConfig::DEVICE_ID +
                          "/messages/events/$.ct=application%2Fjson&$.ce=utf-8";
@@ -178,10 +179,10 @@ bool AzureIoTManager::publishSpeed(float speedKph) {
     const int messageId = esp_mqtt_client_enqueue(client_, topic.c_str(), payload, 0, 1, 0, true);
 
     if (messageId < 0) {
-        Serial.println("Azure speed message queue failed");
+        Serial.println("Azure telemetry message queue failed");
         return false;
     }
 
-    Serial.printf("Azure speed queued: %s\n", payload);
+    Serial.printf("Azure telemetry queued: %s\n", payload);
     return true;
 }
