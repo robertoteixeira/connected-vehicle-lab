@@ -71,14 +71,21 @@ public sealed class TelemetryConsumer : BackgroundService
                 var reading = new VehicleTelemetryReading(
                     deviceId,
                     payload.SpeedKph,
+                    payload.HeadlightsOn,
                     DateTimeOffset.UtcNow
                 );
                 telemetryStore.Update(reading);
 
                 logger.LogInformation(
-                    "Valid telemetry received: device={DeviceId}, speed={SpeedKph} km/h",
+                    "Valid telemetry received: device={DeviceId}, speed={SpeedKph} km/h, headlights={Headlights}",
                     deviceId,
-                    payload.SpeedKph);
+                    payload.SpeedKph,
+                    payload.HeadlightsOn switch
+                    {
+                        true => "ON",
+                        false => "OFF",
+                        null => "UNKNOWN"
+                    });
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
