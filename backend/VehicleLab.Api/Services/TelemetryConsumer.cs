@@ -1,4 +1,6 @@
 using Azure.Messaging.EventHubs.Consumer;
+using System.Text.Json;
+using VehicleLab.Api.Models;
 
 namespace VehicleLab.Api.Services;
 
@@ -35,10 +37,25 @@ public sealed class TelemetryConsumer : BackgroundService
                 startReadingAtEarliestEvent: false,
                 cancellationToken: stoppingToken))
             {
-                logger.LogInformation(
-                    "Telemetry received: {Payload}",
-                    received.Data.EventBody.ToString()
-                );
+                VehicleTelemetryPayload? payload;
+
+                try
+                {
+                    payload = JsonSerializer.Deserialize<VehicleTelemetryPayload>(received.Data.EventBody.ToString());
+                }
+                catch
+                {
+                    logger.LogWarning("Ignoring malformed telemetry JSON");
+                    continue;
+                }
+
+                if (payload is null || !double.IsFinite(payload.SpeedKph) || payload.SpeedKph < 0 || payload.SpeedKph > 180)
+                {
+                    logger.LogWarning("Ignoring invalid telemetry speed");
+                    continue;
+                }
+
+                logger.LogInformation("Valid telemetry received: speed={SpeedKph} km/h", payload.SpeedKph);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
