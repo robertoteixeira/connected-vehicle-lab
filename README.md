@@ -161,7 +161,7 @@ docs/BLE_PROTOCOL.md                  BLE protocol reference
 
 ## Backend
 
-The backend is an ASP.NET Core Minimal API targeting .NET 10. A hosted background service reads new messages from IoT Hub through its Event Hubs-compatible endpoint and logs their JSON payloads. Receipt of changing ESP32 speed readings has been verified. The consumer deserializes JSON into a typed payload and rejects malformed messages, missing speed values, and speeds outside the simulator's finite 0–180 km/h range. The sender is taken from IoT Hub's `iothub-connection-device-id` system metadata; messages without a nonempty device identity are rejected. Rejected messages are logged and skipped. The API currently exposes only a process health endpoint; telemetry storage and read endpoints are not implemented yet.
+The backend is an ASP.NET Core Minimal API targeting .NET 10. A hosted background service reads new messages from IoT Hub through its Event Hubs-compatible endpoint and logs their JSON payloads. Receipt of changing ESP32 speed readings has been verified. The consumer deserializes JSON into a typed payload and rejects malformed messages, missing speed values, and speeds outside the simulator's finite 0–180 km/h range. The sender is taken from IoT Hub's `iothub-connection-device-id` system metadata; messages without a nonempty device identity are rejected. Rejected messages are logged and skipped. A singleton in-memory store retains the last valid reading processed per device. `GET /vehicles/{deviceId}/telemetry/latest` returns that reading as JSON with HTTP 200, or HTTP 404 when no reading exists. `receivedAt` is the backend processing time, not the device measurement time. Readings are cleared on backend restart. Separate ESP32/test-device readings and preservation of the last valid reading after an invalid update have been verified. The endpoint has no authentication and is intended for local development.
 
 Configure the `IoTHub:EventHubConnectionString` key with .NET User Secrets for `backend/VehicleLab.Api`. Use the Event Hubs-compatible connection string with service-connect permissions, not an ESP32 device connection string. User Secrets stores the value outside the repository; never commit it in application settings.
 
@@ -178,6 +178,14 @@ curl -i http://localhost:5050/health
 ```
 
 Expected response: HTTP 200 with `{"status":"ok"}`. This checks that the API is responding, not Azure connectivity. Local HTTP is used for this development check. The consumer uses `$Default` and starts at new events on each restart; it does not save checkpoints or recover missed messages. Ctrl+C cancels the receive loop and disposes the client. The ESP32 currently needs a restart and Wi-Fi provisioning to obtain a new SAS token after its one-hour token expires.
+
+Query the latest reading after the consumer has received telemetry:
+
+```bash
+curl -i http://localhost:5050/vehicles/VEH-547A6DCA4B70/telemetry/latest
+```
+
+The response contains `deviceId`, `speedKph`, and `receivedAt`. This endpoint returns the cached reading immediately; it does not request a new sample from the ESP32. Clients should inspect `receivedAt` to determine freshness.
 
 ### C# formatting
 
