@@ -29,9 +29,22 @@
 		03DFC28D308577F500238D24 /* ConnectedVehicleUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ConnectedVehicleUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		03B723C830BE3115004C6D0E /* Exceptions for "ConnectedVehicle" folder in "ConnectedVehicle" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = 03DFC275308577F400238D24 /* ConnectedVehicle */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
+
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		03DFC278308577F400238D24 /* ConnectedVehicle */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				03B723C830BE3115004C6D0E /* Exceptions for "ConnectedVehicle" folder in "ConnectedVehicle" target */,
+			);
 			path = ConnectedVehicle;
 			sourceTree = "<group>";
 		};
@@ -400,8 +413,10 @@
 				DEVELOPMENT_TEAM = QUFDSU77H7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ConnectedVehicle/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Vehicle Lab";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Connected Vehicle uses Bluetooth to discover, connect to, and communicate with nearby vehicle devices.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Vehicle Lab connects to your local backend to retrieve vehicle telemetry.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -435,8 +450,10 @@
 				DEVELOPMENT_TEAM = QUFDSU77H7;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = ConnectedVehicle/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = "Vehicle Lab";
 				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Connected Vehicle uses Bluetooth to discover, connect to, and communicate with nearby vehicle devices.";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "Vehicle Lab connects to your local backend to retrieve vehicle telemetry.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

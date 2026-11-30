@@ -2,7 +2,7 @@
 
 A connected-device portfolio project built with ESP32 firmware and **Vehicle Lab**, a native SwiftUI and CoreBluetooth iOS app. Physical controls drive a simulated vehicle; its state appears on an OLED and streams to the app over BLE. The app also reads device identity and configures the ESP32's Wi-Fi connection.
 
-Values are simulated. This project does not interface with a real vehicle or CAN bus. Wi-Fi provisioning works locally, and the ESP32 publishes speed telemetry to Azure IoT Hub. An ASP.NET Core backend foundation is available; consuming cloud telemetry and exposing it to mobile clients are not implemented yet.
+Values are simulated. This project does not interface with a real vehicle or CAN bus. Wi-Fi provisioning works locally, and the ESP32 publishes speed telemetry to Azure IoT Hub. The ASP.NET Core backend consumes and validates cloud telemetry and exposes the latest reading per device through HTTP. The iOS HTTP client is implemented, but cloud telemetry is not wired into the app UI yet.
 
 ## System overview
 
@@ -70,6 +70,8 @@ pio device monitor --baud 115200
 Adafruit GFX and Adafruit SSD1306 dependencies are declared in `firmware/platformio.ini`. Specify the upload/monitor port if automatic detection fails.
 
 ## iOS app — Vehicle Lab
+
+Cloud access is being added incrementally. `CloudTelemetry` models speed, optional headlights, device identity, and the backend receipt timestamp. `VehicleAPIClient` fetches the latest-reading endpoint, handles HTTP errors, and decodes ISO 8601 timestamps with or without fractional seconds. Local-network usage text and the local ATS exception support development against a `.local` backend hostname over HTTP. Browser access from an iPhone has been verified; in-app fetching and display remain unverified until the refresh UI is connected.
 
 A native **SwiftUI + CoreBluetooth** app targeting **iOS 17.6 and later**.
 
