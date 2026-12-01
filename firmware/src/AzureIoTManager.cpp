@@ -8,6 +8,11 @@
 #include "AzureIoTAuth.h"
 #include "AzureIoTConfig.h"
 
+namespace {
+constexpr time_t SAS_TOKEN_LIFETIME_SECONDS = 3600;
+constexpr time_t SAS_TOKEN_RENEWAL_MARGIN_SECONDS = 300;
+}  // namespace
+
 // Arduino shadows ESP-IDF's esp_crt_bundle.h with a different API. Declare the
 // ESP-IDF function linked from libmbedtls to use its built-in CA bundle.
 extern "C" esp_err_t esp_crt_bundle_attach(void* conf);
@@ -114,7 +119,16 @@ void AzureIoTManager::update() {
         }
     }
 
-    if (!clockReady_ || mqttStarted_) {
+    if (!clockReady_) {
+        return;
+    }
+
+    const time_t nowSeconds = time(nullptr);
+
+    const bool renewalDue =
+        mqttStarted_ && nowSeconds >= tokenExpiresAt_ - SAS_TOKEN_RENEWAL_MARGIN_SECONDS;
+
+    if (mqttStarted_ && !renewalDue) {
         return;
     }
 
@@ -129,7 +143,8 @@ void AzureIoTManager::update() {
     const String username = String(AzureIoTConfig::HOST_NAME) + "/" + AzureIoTConfig::DEVICE_ID +
                             "/?api-version=2021-04-12";
 
-    const String sasToken = AzureIoTAuth::createSasToken(time(nullptr) + 3600);
+    const time_t expiresAt = nowSeconds + SAS_TOKEN_LIFETIME_SECONDS;
+    const String sasToken = AzureIoTAuth::createSasToken(expiresAt);
 
     if (sasToken.isEmpty()) {
         Serial.println("Azure SAS token generation failed");
@@ -146,6 +161,21 @@ void AzureIoTManager::update() {
     config.password = sasToken.c_str();
     config.protocol_ver = MQTT_PROTOCOL_V_3_1_1;
 
+    if (mqttStarted_) {
+        Serial.println("Renewing Azure SAS token");
+
+        const esp_err_t stopResult = esp_mqtt_client_stop(client_);
+
+        if (stopResult != ESP_OK) {
+            Serial.printf("Azure MQTT stop failed: %d\n", stopResult);
+            return;
+        }
+
+        connected_.store(false);
+        mqttStarted_ = false;
+        tokenExpiresAt_ = 0;
+    }
+
     esp_err_t result = esp_mqtt_set_config(client_, &config);
 
     if (result != ESP_OK) {
@@ -160,8 +190,11 @@ void AzureIoTManager::update() {
         return;
     }
 
+    tokenExpiresAt_ = expiresAt;
     mqttStarted_ = true;
     Serial.println("Azure MQTT client started");
+    Serial.printf("Azure SAS token renewal scheduled in %ld seconds\n",
+                  static_cast<long>(SAS_TOKEN_LIFETIME_SECONDS - SAS_TOKEN_RENEWAL_MARGIN_SECONDS));
 }
 
 bool AzureIoTManager::publishTelemetry(float speedKph, bool headlightsOn) {

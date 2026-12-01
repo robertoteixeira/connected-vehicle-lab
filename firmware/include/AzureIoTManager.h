@@ -1,6 +1,7 @@
 #pragma once
 
 #include <mqtt_client.h>
+#include <time.h>
 
 #include <atomic>
 
@@ -19,4 +20,5 @@ class AzureIoTManager {
     std::atomic<bool> connected_{false};
     static void onMqttEvent(void* handlerArgs, esp_event_base_t eventBase, int32_t eventId,
                             void* eventData);
+    time_t tokenExpiresAt_ = 0;
 };
