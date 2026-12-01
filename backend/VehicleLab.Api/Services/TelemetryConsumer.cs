@@ -8,7 +8,6 @@ public sealed class TelemetryConsumer : BackgroundService
 {
     private readonly IConfiguration configuration;
     private readonly ILogger<TelemetryConsumer> logger;
-
     private readonly LatestTelemetryStore telemetryStore;
 
     public TelemetryConsumer(IConfiguration configuration, ILogger<TelemetryConsumer> logger, LatestTelemetryStore telemetryStore)
