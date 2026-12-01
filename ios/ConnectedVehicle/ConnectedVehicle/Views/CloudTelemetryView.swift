@@ -1,0 +1,115 @@
+//
+//  CloudTelemetryView.swift
+//  ConnectedVehicle
+//
+//  Created by Roberto Teixeira on 01/12/2026.
+//
+
+import SwiftUI
+
+struct CloudTelemetryView: View {
+	@State private var backendAddress = ""
+	@State private var deviceId = ""
+	@State private var telemetry: CloudTelemetry?
+	@State private var isLoading = false
+	@State private var errorMessage: String?
+
+	var body: some View {
+		VStack(alignment: .leading, spacing: 12) {
+			Text("Cloud telemetry")
+				.font(.headline)
+
+			TextField("Backend URL", text: $backendAddress)
+				.keyboardType(.URL)
+				.textInputAutocapitalization(.never)
+				.autocorrectionDisabled()
+				.textFieldStyle(.roundedBorder)
+
+			TextField("Device ID", text: $deviceId)
+				.textInputAutocapitalization(.never)
+				.autocorrectionDisabled()
+				.textFieldStyle(.roundedBorder)
+
+			Button("Refresh cloud reading") {
+				Task {
+					await refresh()
+				}
+			}
+			.buttonStyle(.borderedProminent)
+			.disabled(isLoading)
+
+			if isLoading {
+				ProgressView("Fetching latest reading…")
+			}
+
+			if let errorMessage {
+				Text(errorMessage)
+					.foregroundStyle(.red)
+			}
+
+			if let telemetry {
+				LabeledContent("Device", value: telemetry.deviceId)
+
+				LabeledContent(
+					"Speed", value: "\(telemetry.speedKph.formatted()) km/h")
+
+				LabeledContent(
+					"Headlights", value: headlightsText(telemetry.headlightsOn))
+
+				LabeledContent(
+					"Received by backend",
+					value: telemetry.receivedAt.formatted(
+						date: .abbreviated, time: .standard))
+			}
+
+			Text("Refresh retrieves the backend's last stored sample.")
+				.font(.footnote)
+				.foregroundStyle(.secondary)
+		}
+		.disabled(isLoading)
+		.padding()
+		.background(
+			Color.secondary.opacity(0.08),
+			in: RoundedRectangle(cornerRadius: 12)
+		)
+	}
+
+	@MainActor
+	private func refresh() async {
+		let address = backendAddress.trimmingCharacters(in: .whitespacesAndNewlines)
+		let id = deviceId.trimmingCharacters(in: .whitespacesAndNewlines)
+
+		errorMessage = nil
+		telemetry = nil
+
+		guard let url = URL(string: address),
+			let scheme = url.scheme,
+			["http", "https"].contains(scheme),
+			url.host != nil,
+			!id.isEmpty
+		else {
+			errorMessage = "Enter a valid backend URL and device ID."
+			return
+		}
+
+		isLoading = true
+		defer { isLoading = false }
+
+		do {
+			let client = VehicleAPIClient(baseURL: url)
+			telemetry = try await client.latestTelemetry(for: id)
+		} catch VehicleAPIError.noReading {
+			errorMessage = "No reading is available for this device yet."
+		} catch {
+			errorMessage = "Couldn't load telemetry: \(error.localizedDescription)"
+		}
+	}
+
+	private func headlightsText(_ value: Bool?) -> String {
+		switch value {
+		case true: return "ON"
+		case false: return "OFF"
+		case nil: return "UNKNOWN"
+		}
+	}
+}
