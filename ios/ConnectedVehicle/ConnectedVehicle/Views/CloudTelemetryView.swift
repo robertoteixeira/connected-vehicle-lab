@@ -60,6 +60,39 @@ struct CloudTelemetryView: View {
 					"Received by backend",
 					value: telemetry.receivedAt.formatted(
 						date: .abbreviated, time: .standard))
+
+				TimelineView(.periodic(from: .now, by: 1)) { context in
+					let age = context.date.timeIntervalSince(
+						telemetry.receivedAt)
+
+					if age < -5 {
+						Label(
+							"Reading timestamp is ahead of this phone",
+							systemImage: "clock"
+						)
+						.foregroundStyle(.orange)
+					} else {
+						let seconds = Int(max(0, age))
+						let isOld = seconds >= 90
+
+						VStack(alignment: .leading, spacing: 4) {
+							Text(
+								"Backend received this reading \(seconds) seconds ago"
+							)
+							.font(.footnote)
+
+							if isOld {
+								Label(
+									"Old reading - refresh to check for updates",
+									systemImage:
+										"clock.badge.exclamationmark"
+								)
+								.font(.footnote)
+								.foregroundStyle(.orange)
+							}
+						}
+					}
+				}
 			}
 
 			Text("Refresh retrieves the backend's last stored sample.")
