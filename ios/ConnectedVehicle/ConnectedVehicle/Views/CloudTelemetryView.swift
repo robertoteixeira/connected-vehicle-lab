@@ -8,8 +8,12 @@
 import SwiftUI
 
 struct CloudTelemetryView: View {
-	@State private var backendAddress = ""
-	@State private var deviceId = ""
+	@AppStorage("cloudBackendAddress")
+	private var backendAddress = ""
+
+	@AppStorage("cloudDeviceId")
+	private var deviceId = ""
+
 	@State private var telemetry: CloudTelemetry?
 	@State private var isLoading = false
 	@State private var errorMessage: String?
