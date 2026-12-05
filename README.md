@@ -219,5 +219,6 @@ Development proceeds in this order:
 
 1. **Finish the iOS experience and device interaction:** asynchronous recovery, access protection, UI polish, and verification.
 2. **Build the backend and Azure IoT integration:** device authentication, cloud telemetry ingestion, processing, storage, and APIs. Concrete service choices will be made during that phase.
-3. **Explore additional mobile implementations:** native Android, Flutter, and React Native.
-4. **Extract SDKs:** identify reusable protocol, validation, and communication components from the completed implementations.
+3. **Build a web dashboard (Vehicle Lab Web):** a React + TypeScript app on top of the backend API with login, a searchable fleet list, vehicle detail with latest telemetry and history, and an add/edit vehicle form with validation. It is designed to be tested (stable `data-testid` attributes, loading, error and empty states) and is the target of the web test suites in [qa-automation-lab](https://github.com/robertoteixeira/qa-automation-lab).
+4. **Explore additional mobile implementations:** native Android, Flutter, and React Native.
+5. **Extract SDKs:** identify reusable protocol, validation, and communication components from the completed implementations.
