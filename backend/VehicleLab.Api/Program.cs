@@ -24,4 +24,9 @@ app.MapGet(
         return Results.Ok(reading);
     });
 
+app.MapGet(
+    "/vehicles/{deviceId}/telemetry/history",
+    (string deviceId, LatestTelemetryStore telemetryStore) =>
+        Results.Ok(telemetryStore.GetRecent(deviceId)));
+
 app.Run();

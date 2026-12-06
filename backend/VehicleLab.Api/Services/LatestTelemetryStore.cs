@@ -114,4 +114,35 @@ public sealed class LatestTelemetryStore
             DateTimeOffset.ParseExact(reader.GetString(3), "O", CultureInfo.InvariantCulture)
         );
     }
+
+    public IReadOnlyList<VehicleTelemetryReading> GetRecent(string deviceId)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT device_id, speed_kph, headlights_on, received_at
+            FROM telemetry_history
+            WHERE device_id = $deviceId
+            ORDER BY received_at DESC, partition_id, sequence_number DESC
+            LIMIT 20;
+            """;
+        command.Parameters.AddWithValue("$deviceId", deviceId);
+
+        using var reader = command.ExecuteReader();
+        var readings = new List<VehicleTelemetryReading>();
+
+        while (reader.Read())
+        {
+            readings.Add(new VehicleTelemetryReading(
+                reader.GetString(0),
+                reader.GetDouble(1),
+                reader.IsDBNull(2) ? null : reader.GetBoolean(2),
+                DateTimeOffset.ParseExact(reader.GetString(3), "O", CultureInfo.InvariantCulture)
+            ));
+        }
+
+        return readings;
+    }
 }
