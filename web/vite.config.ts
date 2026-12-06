@@ -8,5 +8,5 @@ export default defineConfig({
     proxy: {
       '/vehicles': 'http://127.0.0.1:5050',
     },
-  }
+  },
 })
