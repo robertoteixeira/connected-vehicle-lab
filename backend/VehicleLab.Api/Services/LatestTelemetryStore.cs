@@ -29,6 +29,15 @@ public sealed class LatestTelemetryStore
                 headlights_on INTEGER,
                 received_at TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS telemetry_history (
+                partition_id TEXT NOT NULL,
+                sequence_number INTEGER NOT NULL,
+                device_id TEXT NOT NULL,
+                speed_kph REAL NOT NULL,
+                headlights_on INTEGER,
+                received_at TEXT NOT NULL,
+                PRIMARY KEY (partition_id, sequence_number)
+            );
             """;
         command.ExecuteNonQuery();
     }
