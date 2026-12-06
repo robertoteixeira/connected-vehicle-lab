@@ -42,13 +42,15 @@ public sealed class LatestTelemetryStore
         command.ExecuteNonQuery();
     }
 
-    public void Update(VehicleTelemetryReading reading)
+    public void Update(VehicleTelemetryReading reading, string partitionId, long sequenceNumber)
     {
         using var connection = new SqliteConnection(connectionString);
         connection.Open();
 
+        using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
-        command.CommandText = """
+        command.Transaction = transaction;
+        const string upsertLatestSql = """
             INSERT INTO latest_telemetry (device_id, speed_kph, headlights_on, received_at)
             VALUES ($deviceId, $speedKph, $headlightsOn, $receivedAt)
             ON CONFLICT(device_id) DO UPDATE SET
@@ -61,7 +63,29 @@ public sealed class LatestTelemetryStore
         command.Parameters.AddWithValue("$headlightsOn", (object?)reading.HeadlightsOn ?? DBNull.Value);
         command.Parameters.AddWithValue(
             "$receivedAt", reading.ReceivedAt.ToString("O", CultureInfo.InvariantCulture));
+
+        command.CommandText = """
+            INSERT INTO telemetry_history (
+                partition_id, sequence_number, device_id, speed_kph, headlights_on, received_at
+            )
+            VALUES (
+                $partitionId, $sequenceNumber, $deviceId, $speedKph, $headlightsOn, $receivedAt
+            )
+            ON CONFLICT(partition_id, sequence_number) DO NOTHING;
+            """;
+        command.Parameters.AddWithValue("$partitionId", partitionId);
+        command.Parameters.AddWithValue("$sequenceNumber", sequenceNumber);
+
+        if (command.ExecuteNonQuery() == 0)
+        {
+            return;
+        }
+
+        command.Parameters.RemoveAt("$partitionId");
+        command.Parameters.RemoveAt("$sequenceNumber");
+        command.CommandText = upsertLatestSql;
         command.ExecuteNonQuery();
+        transaction.Commit();
     }
 
     public VehicleTelemetryReading? GetLatest(string deviceId)

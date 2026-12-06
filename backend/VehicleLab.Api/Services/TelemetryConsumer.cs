@@ -73,10 +73,13 @@ public sealed class TelemetryConsumer : BackgroundService
                     payload.HeadlightsOn,
                     DateTimeOffset.UtcNow
                 );
-                telemetryStore.Update(reading);
+                telemetryStore.Update(
+                    reading,
+                    received.Partition.PartitionId,
+                    received.Data.SequenceNumber);
 
                 logger.LogInformation(
-                    "Valid telemetry received: device={DeviceId}, speed={SpeedKph} km/h, headlights={Headlights}",
+                    "Valid telemetry received: device={DeviceId}, speed={SpeedKph} km/h, headlights={Headlights}, partition={PartitionId}, sequence={SequenceNumber}",
                     deviceId,
                     payload.SpeedKph,
                     payload.HeadlightsOn switch
@@ -84,7 +87,9 @@ public sealed class TelemetryConsumer : BackgroundService
                         true => "ON",
                         false => "OFF",
                         null => "UNKNOWN"
-                    });
+                    },
+                    received.Partition.PartitionId,
+                    received.Data.SequenceNumber);
             }
         }
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
