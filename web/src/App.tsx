@@ -34,6 +34,8 @@ function App() {
     }
   }
 
+  const latestReading = readings?.[0]
+
   return (
     <main>
       <h1>Vehicle telemetry</h1>
@@ -57,6 +59,26 @@ function App() {
 
       {error && <p role="alert">Could not load history. {error}</p>}
       {readings?.length === 0 && <p>No readings yet.</p>}
+
+      {latestReading && (
+        <section aria-labelledby="latest-reading">
+          <h2 id="latest-reading">Latest saved reading</h2>
+          <dl>
+            <dt>Speed</dt>
+            <dd>{latestReading.speedKph} km/h</dd>
+            <dt>Headlights</dt>
+            <dd>
+              {latestReading.headlightsOn === null
+                ? 'Unknown'
+                : latestReading.headlightsOn
+                  ? 'On'
+                  : 'Off'}
+            </dd>
+            <dt>Received</dt>
+            <dd>{new Date(latestReading.receivedAt).toLocaleDateString()}</dd>
+          </dl>
+        </section>
+      )}
 
       {readings && readings.length > 0 && (
         <table>
