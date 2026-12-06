@@ -50,6 +50,7 @@ playground.xcworkspace
 .env.*
 *.local
 
+
 # ============================================================
 # Logs
 # ============================================================
@@ -65,3 +66,5 @@ playground.xcworkspace
 # .NET build output
 [Bb]in/
 [Oo]bj/
+
+/backend/VehicleLab.Api/telemetry-data/
