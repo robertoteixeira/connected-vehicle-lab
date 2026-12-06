@@ -7,19 +7,20 @@ type Reading = {
   receivedAt: string
 }
 
-const deviceId = 'VEH-547A6DCA4B70'
-
 function App() {
   const [readings, setReadings] = useState<Reading[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [deviceId, setDeviceId] = useState('VEH-547A6DCA4B70')
 
   async function loadHistory() {
     setLoading(true)
     setError('')
 
     try {
-      const response = await fetch(`/vehicles/${deviceId}/telemetry/history`)
+      const response = await fetch(
+        `/vehicles/${encodeURIComponent(deviceId.trim())}/telemetry/history`,
+      )
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`)
       }
@@ -36,9 +37,21 @@ function App() {
   return (
     <main>
       <h1>Vehicle telemetry</h1>
-      <p>(deviceId)</p>
 
-      <button type="button" onClick={loadHistory} disabled={loading}>
+      <label htmlFor="device-id">Device ID</label>
+      <input
+        id="device-id"
+        value={deviceId}
+        disabled={loading}
+        onChange={(event) => {
+          setDeviceId(event.target.value)
+          setReadings(null)
+          setError('')
+        }}
+        type="text"
+      />
+
+      <button type="button" onClick={loadHistory} disabled={loading || !deviceId.trim()}>
         {loading ? 'Loading...' : 'Load history'}
       </button>
 
@@ -57,7 +70,7 @@ function App() {
           <tbody>
             {readings.map((reading) => (
               <tr key={reading.receivedAt}>
-                <td>{new Date(reading.receivedAt).toLocaleDateString()}</td>
+                <td>{new Date(reading.receivedAt).toLocaleString()}</td>
                 <td>{reading.speedKph}</td>
                 <td>
                   {reading.headlightsOn === null ? 'Unknown' : reading.headlightsOn ? 'On' : 'Off'}
