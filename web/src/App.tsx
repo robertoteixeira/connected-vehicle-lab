@@ -7,19 +7,26 @@ type Reading = {
   receivedAt: string
 }
 
+const deviceStorageKey = 'vehicle-lab.device-id'
+
 function App() {
   const [readings, setReadings] = useState<Reading[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const [deviceId, setDeviceId] = useState('VEH-547A6DCA4B70')
+  const [deviceId, setDeviceId] = useState(
+    () => localStorage.getItem(deviceStorageKey) || 'VEH-547A6DCA4B70',
+  )
 
   async function loadHistory() {
     setLoading(true)
     setError('')
 
     try {
+      const requestedDeviceId = deviceId.trim()
+      localStorage.setItem(deviceStorageKey, requestedDeviceId)
+
       const response = await fetch(
-        `/vehicles/${encodeURIComponent(deviceId.trim())}/telemetry/history`,
+        `/vehicles/${encodeURIComponent(requestedDeviceId)}/telemetry/history`,
       )
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`)
