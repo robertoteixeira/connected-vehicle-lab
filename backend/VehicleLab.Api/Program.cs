@@ -29,4 +29,9 @@ app.MapGet(
     (string deviceId, LatestTelemetryStore telemetryStore) =>
         Results.Ok(telemetryStore.GetRecent(deviceId)));
 
+app.MapGet(
+    "/vehicles",
+    (LatestTelemetryStore telemetryStore) =>
+        Results.Ok(telemetryStore.GetDeviceIds()));
+
 app.Run();

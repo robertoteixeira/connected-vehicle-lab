@@ -145,4 +145,27 @@ public sealed class LatestTelemetryStore
 
         return readings;
     }
+
+    public IReadOnlyList<string> GetDeviceIds()
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT device_id
+            FROM latest_telemetry
+            ORDER BY device_id;
+            """;
+
+        using var reader = command.ExecuteReader();
+        var deviceIds = new List<string>();
+
+        while (reader.Read())
+        {
+            deviceIds.Add(reader.GetString(0));
+        }
+
+        return deviceIds;
+    }
 }

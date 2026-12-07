@@ -191,6 +191,8 @@ The response contains `deviceId`, `speedKph`, `headlightsOn`, and `receivedAt`. 
 
 The backend also records accepted events in the `telemetry_history` table. Within the configured Event Hub, the partition ID and sequence number identify an event. The backend inserts the history row and updates the latest reading in one transaction. If an event is read again, both tables keep their existing values. Use `GET /vehicles/{deviceId}/telemetry/history` to retrieve up to 20 readings, newest first. The endpoint returns a JSON array with the same fields as the latest-reading endpoint, or an empty array when the device has no history.
 
+`GET /vehicles` returns a JSON array of device IDs with saved telemetry, sorted by ID. A device appears after the backend stores its first valid reading. An empty store returns `[]`.
+
 ### C# formatting
 
 Formatting rules live in `backend/.editorconfig` (four spaces, LF line endings). Before committing C# changes, run:
