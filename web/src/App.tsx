@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 
 type Reading = {
   deviceId: string
@@ -16,6 +16,31 @@ function App() {
   const [deviceId, setDeviceId] = useState(
     () => localStorage.getItem(deviceStorageKey) || 'VEH-547A6DCA4B70',
   )
+  const [deviceIds, setDeviceIds] = useState<string[]>([])
+  const [deviceListError, setDeviceListError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadDeviceIds() {
+      try {
+        const response = await fetch('/vehicles', { signal: controller.signal })
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`)
+        }
+
+        const ids: string[] = await response.json()
+        setDeviceIds(ids)
+      } catch {
+        if (!controller.signal.aborted) {
+          setDeviceListError('Could not load device suggestions. You can still enter an ID.')
+        }
+      }
+    }
+
+    void loadDeviceIds()
+    return () => controller.abort()
+  }, [])
 
   async function loadHistory() {
     setLoading(true)
@@ -50,6 +75,7 @@ function App() {
       <label htmlFor="device-id">Device ID</label>
       <input
         id="device-id"
+        list="known-devices"
         value={deviceId}
         disabled={loading}
         onChange={(event) => {
@@ -59,6 +85,14 @@ function App() {
         }}
         type="text"
       />
+
+      <datalist id="known-devices">
+        {deviceIds.map((id) => (
+          <option key={id} value={id} />
+        ))}
+      </datalist>
+
+      {deviceListError && <p role="status">{deviceListError}</p>}
 
       <button type="button" onClick={loadHistory} disabled={loading || !deviceId.trim()}>
         {loading ? 'Loading...' : 'Load history'}
