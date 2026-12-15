@@ -18,6 +18,7 @@ function App() {
   )
   const [deviceIds, setDeviceIds] = useState<string[]>([])
   const [deviceListError, setDeviceListError] = useState('')
+  const [fleetSearch, setFleetSearch] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -66,11 +67,46 @@ function App() {
     }
   }
 
+  const searchTerm = fleetSearch.trim().toLowerCase()
+  const matchingDevices = deviceIds.filter((id) => id.toLowerCase().includes(searchTerm))
   const latestReading = readings?.[0]
 
   return (
     <main>
       <h1>Vehicle telemetry</h1>
+
+      <section aria-labelledby="fleet-heading">
+        <h2 id="fleet-heading">Fleet</h2>
+        <label htmlFor="fleet-search">Search devices</label>
+        <input
+          id="fleet-search"
+          type="search"
+          value={fleetSearch}
+          onChange={(event) => setFleetSearch(event.target.value)}
+        />
+
+        {deviceIds.length > 0 && matchingDevices.length == 0 && (
+          <p>No devices match your search.</p>
+        )}
+
+        <ul>
+          {matchingDevices.map((id) => (
+            <li key={id}>
+              <button
+                type="button"
+                disabled={loading}
+                onClick={() => {
+                  setDeviceId(id)
+                  setReadings(null)
+                  setError('')
+                }}
+              >
+                {id}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <label htmlFor="device-id">Device ID</label>
       <input
