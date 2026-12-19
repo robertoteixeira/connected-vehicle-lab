@@ -43,12 +43,13 @@ function App() {
     return () => controller.abort()
   }, [])
 
-  async function loadHistory() {
+  async function loadHistory(selectedId: string) {
+    const requestedDeviceId = selectedId.trim()
+
     setLoading(true)
     setError('')
 
     try {
-      const requestedDeviceId = deviceId.trim()
       localStorage.setItem(deviceStorageKey, requestedDeviceId)
 
       const response = await fetch(
@@ -98,7 +99,7 @@ function App() {
                 onClick={() => {
                   setDeviceId(id)
                   setReadings(null)
-                  setError('')
+                  void loadHistory(id)
                 }}
               >
                 {id}
@@ -130,7 +131,11 @@ function App() {
 
       {deviceListError && <p role="status">{deviceListError}</p>}
 
-      <button type="button" onClick={loadHistory} disabled={loading || !deviceId.trim()}>
+      <button
+        type="button"
+        onClick={() => void loadHistory(deviceId)}
+        disabled={loading || !deviceId.trim()}
+      >
         {loading ? 'Loading...' : 'Load history'}
       </button>
 
