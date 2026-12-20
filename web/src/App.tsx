@@ -71,6 +71,7 @@ function App() {
   const searchTerm = fleetSearch.trim().toLowerCase()
   const matchingDevices = deviceIds.filter((id) => id.toLowerCase().includes(searchTerm))
   const latestReading = readings?.[0]
+  const chartReadings = readings?.slice().reverse() ?? []
 
   return (
     <main>
@@ -159,6 +160,30 @@ function App() {
             <dt>Received</dt>
             <dd>{new Date(latestReading.receivedAt).toLocaleDateString()}</dd>
           </dl>
+        </section>
+      )}
+
+      {chartReadings.length > 0 && (
+        <section aria-labelledby="speed-history">
+          <h2 id="speed-history">Speed history</h2>
+          <p>0–180 km/h · oldest to newest</p>
+          <div
+            aria-hidden="true"
+            style={{ display: 'flex', alignItems: 'end', gap: 4, height: 120 }}
+          >
+            {chartReadings.map((reading) => (
+              <div
+                key={reading.receivedAt}
+                title={`${new Date(reading.receivedAt).toLocaleString()} · ${reading.speedKph} km/h`}
+                style={{
+                  flex: 1,
+                  height: `${(reading.speedKph / 180) * 100}%`,
+                  minHeight: 1,
+                  backgroundColor: 'var(--accent)',
+                }}
+              />
+            ))}
+          </div>
         </section>
       )}
 
