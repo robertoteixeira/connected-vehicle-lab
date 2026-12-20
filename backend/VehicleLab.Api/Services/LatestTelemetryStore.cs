@@ -38,6 +38,10 @@ public sealed class LatestTelemetryStore
                 received_at TEXT NOT NULL,
                 PRIMARY KEY (partition_id, sequence_number)
             );
+            CREATE TABLE IF NOT EXISTS vehicle_profiles (
+                device_id TEXT NOT NULL PRIMARY KEY,
+                display_name TEXT NOT NULL
+            );
             """;
         command.ExecuteNonQuery();
     }
@@ -167,5 +171,47 @@ public sealed class LatestTelemetryStore
         }
 
         return deviceIds;
+    }
+
+    public (string DeviceId, string? DisplayName)? GetVehicleProfile(string deviceId)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT latest.device_id, profile.display_name
+            FROM latest_telemetry AS latest
+            LEFT JOIN vehicle_profiles AS profile ON profile.device_id = latest.device_id
+            WHERE latest.device_id = $deviceId;
+            """;
+        command.Parameters.AddWithValue("$deviceId", deviceId);
+
+        using var reader = command.ExecuteReader();
+        if (!reader.Read())
+        {
+            return null;
+        }
+
+        return (reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1));
+    }
+
+    public bool SetVehicleDisplayName(string deviceId, string displayName)
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            INSERT INTO vehicle_profiles (device_id, display_name)
+            SELECT device_id, $displayName
+            FROM latest_telemetry
+            WHERE device_id = $deviceId
+            ON CONFLICT(device_id) DO UPDATE SET display_name = excluded.display_name;
+            """;
+        command.Parameters.AddWithValue("$deviceId", deviceId);
+        command.Parameters.AddWithValue("$displayName", displayName);
+
+        return command.ExecuteNonQuery() > 0;
     }
 }

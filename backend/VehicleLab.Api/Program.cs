@@ -34,4 +34,44 @@ app.MapGet(
     (LatestTelemetryStore telemetryStore) =>
         Results.Ok(telemetryStore.GetDeviceIds()));
 
+app.MapGet(
+    "/vehicles/{deviceId}/profile",
+    (string deviceId, LatestTelemetryStore telemetryStore) =>
+    {
+        var profile = telemetryStore.GetVehicleProfile(deviceId);
+        if (profile is not { } vehicle)
+        {
+            return Results.NotFound();
+        }
+
+        return Results.Ok(new
+        {
+            deviceId = vehicle.DeviceId,
+            displayName = vehicle.DisplayName
+        });
+    });
+
+app.MapPut(
+    "/vehicles/{deviceId}/profile",
+    (string deviceId, VehicleProfileRequest request, LatestTelemetryStore telemetryStore) =>
+    {
+        var displayName = request.DisplayName?.Trim();
+        if (string.IsNullOrEmpty(displayName) || displayName.Length > 80)
+        {
+            return Results.BadRequest(new
+            {
+                error = "Display name must be between 1 and 80 characters."
+            });
+        }
+
+        if (!telemetryStore.SetVehicleDisplayName(deviceId, displayName))
+        {
+            return Results.NotFound();
+        }
+
+        return Results.Ok(new { deviceId, displayName });
+    });
+
 app.Run();
+
+internal sealed record VehicleProfileRequest(string? DisplayName);
