@@ -74,28 +74,40 @@ function App() {
   const chartReadings = readings?.slice().reverse() ?? []
 
   return (
-    <main>
-      <h1>Vehicle telemetry</h1>
-
-      <section aria-labelledby="fleet-heading">
+    <div className="dashboard">
+      <aside className="sidebar" aria-labelledby="fleet-heading">
+        <a className="brand" href="/" aria-label="Vehicle Lab home">
+          <span className="brand-mark" aria-hidden="true">
+            VL
+          </span>
+          Vehicle Lab
+        </a>
         <h2 id="fleet-heading">Fleet</h2>
         <label htmlFor="fleet-search">Search devices</label>
         <input
           id="fleet-search"
           type="search"
+          placeholder="Filter by device ID"
           value={fleetSearch}
           onChange={(event) => setFleetSearch(event.target.value)}
         />
 
-        {deviceIds.length > 0 && matchingDevices.length == 0 && (
-          <p>No devices match your search.</p>
+        {deviceIds.length > 0 && matchingDevices.length === 0 && (
+          <p className="sidebar-message">No devices match your search.</p>
+        )}
+        {deviceListError && (
+          <p className="sidebar-message" role="status">
+            {deviceListError}
+          </p>
         )}
 
-        <ul>
+        <ul className="fleet-list">
           {matchingDevices.map((id) => (
             <li key={id}>
               <button
                 type="button"
+                className="fleet-device"
+                aria-pressed={id === deviceId.trim()}
                 disabled={loading}
                 onClick={() => {
                   setDeviceId(id)
@@ -103,114 +115,175 @@ function App() {
                   void loadHistory(id)
                 }}
               >
-                {id}
+                <span className="device-marker" aria-hidden="true" />
+                <span>{id}</span>
               </button>
             </li>
           ))}
         </ul>
-      </section>
+      </aside>
 
-      <label htmlFor="device-id">Device ID</label>
-      <input
-        id="device-id"
-        list="known-devices"
-        value={deviceId}
-        disabled={loading}
-        onChange={(event) => {
-          setDeviceId(event.target.value)
-          setReadings(null)
-          setError('')
-        }}
-        type="text"
-      />
-
-      <datalist id="known-devices">
-        {deviceIds.map((id) => (
-          <option key={id} value={id} />
-        ))}
-      </datalist>
-
-      {deviceListError && <p role="status">{deviceListError}</p>}
-
-      <button
-        type="button"
-        onClick={() => void loadHistory(deviceId)}
-        disabled={loading || !deviceId.trim()}
-      >
-        {loading ? 'Loading...' : 'Load history'}
-      </button>
-
-      {error && <p role="alert">Could not load history. {error}</p>}
-      {readings?.length === 0 && <p>No readings yet.</p>}
-
-      {latestReading && (
-        <section aria-labelledby="latest-reading">
-          <h2 id="latest-reading">Latest saved reading</h2>
-          <dl>
-            <dt>Speed</dt>
-            <dd>{latestReading.speedKph} km/h</dd>
-            <dt>Headlights</dt>
-            <dd>
-              {latestReading.headlightsOn === null
-                ? 'Unknown'
-                : latestReading.headlightsOn
-                  ? 'On'
-                  : 'Off'}
-            </dd>
-            <dt>Received</dt>
-            <dd>{new Date(latestReading.receivedAt).toLocaleDateString()}</dd>
-          </dl>
-        </section>
-      )}
-
-      {chartReadings.length > 0 && (
-        <section aria-labelledby="speed-history">
-          <h2 id="speed-history">Speed history</h2>
-          <p>0–180 km/h · oldest to newest</p>
-          <div
-            aria-hidden="true"
-            style={{ display: 'flex', alignItems: 'end', gap: 4, height: 120 }}
+      <main className="workspace">
+        <header className="workspace-header">
+          <h1>Vehicle telemetry</h1>
+          <form
+            className="device-form"
+            onSubmit={(event) => {
+              event.preventDefault()
+              if (!loading && deviceId.trim()) {
+                void loadHistory(deviceId)
+              }
+            }}
           >
-            {chartReadings.map((reading) => (
-              <div
-                key={reading.receivedAt}
-                title={`${new Date(reading.receivedAt).toLocaleString()} · ${reading.speedKph} km/h`}
-                style={{
-                  flex: 1,
-                  height: `${(reading.speedKph / 180) * 100}%`,
-                  minHeight: 1,
-                  backgroundColor: 'var(--accent)',
+            <div>
+              <label htmlFor="device-id">Device ID</label>
+              <input
+                id="device-id"
+                list="known-devices"
+                value={deviceId}
+                disabled={loading}
+                onChange={(event) => {
+                  setDeviceId(event.target.value)
+                  setReadings(null)
+                  setError('')
                 }}
+                type="text"
               />
-            ))}
-          </div>
-        </section>
-      )}
+              <datalist id="known-devices">
+                {deviceIds.map((id) => (
+                  <option key={id} value={id} />
+                ))}
+              </datalist>
+            </div>
+            <button className="primary-button" type="submit" disabled={loading || !deviceId.trim()}>
+              {loading ? 'Loading…' : 'Load history'}
+            </button>
+          </form>
+        </header>
 
-      {readings && readings.length > 0 && (
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Received</th>
-              <th scope="col">Speed (km/h)</th>
-              <th scope="col">Headlights</th>
-            </tr>
-          </thead>
-          <tbody>
-            {readings.map((reading) => (
-              <tr key={reading.receivedAt}>
-                <td>{new Date(reading.receivedAt).toLocaleString()}</td>
-                <td>{reading.speedKph}</td>
-                <td>
-                  {reading.headlightsOn === null ? 'Unknown' : reading.headlightsOn ? 'On' : 'Off'}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </main>
+        {error && (
+          <p className="panel notice error" role="alert">
+            Could not load history. {error}
+          </p>
+        )}
+        {loading && (
+          <p className="panel notice" role="status">
+            Loading vehicle history…
+          </p>
+        )}
+        {!loading && !error && readings === null && (
+          <p className="panel notice">
+            Select a fleet vehicle or enter a device ID to view telemetry.
+          </p>
+        )}
+        {!loading && !error && readings?.length === 0 && (
+          <p className="panel notice" role="status">
+            No readings yet for this vehicle.
+          </p>
+        )}
+
+        {latestReading && (
+          <section aria-labelledby="latest-reading">
+            <h2 id="latest-reading">Latest saved reading</h2>
+            <dl className="metrics">
+              <div className="panel metric">
+                <dt>Speed</dt>
+                <dd>
+                  {latestReading.speedKph} <span>km/h</span>
+                </dd>
+              </div>
+              <div className="panel metric">
+                <dt>Headlights</dt>
+                <dd>{formatHeadlights(latestReading.headlightsOn)}</dd>
+              </div>
+              <div className="panel metric">
+                <dt>Received</dt>
+                <dd className="metric-time">
+                  <time dateTime={latestReading.receivedAt}>
+                    {new Date(latestReading.receivedAt).toLocaleString()}
+                  </time>
+                </dd>
+              </div>
+            </dl>
+          </section>
+        )}
+
+        {readings && readings.length > 0 && (
+          <>
+            <section className="panel chart-panel" aria-labelledby="speed-history">
+              <div className="panel-heading">
+                <h2 id="speed-history">Speed history</h2>
+                <span>km/h</span>
+              </div>
+              <div className="chart" aria-hidden="true">
+                <div className="chart-scale">
+                  <span>180</span>
+                  <span>120</span>
+                  <span>60</span>
+                  <span>0</span>
+                </div>
+                <div className="chart-bars">
+                  {chartReadings.map((reading) => (
+                    <div
+                      className="chart-bar"
+                      key={reading.receivedAt}
+                      title={`${new Date(reading.receivedAt).toLocaleString()} · ${reading.speedKph} km/h`}
+                      style={{ height: `${(reading.speedKph / 180) * 100}%` }}
+                    />
+                  ))}
+                </div>
+                <div className="chart-order">
+                  <span>Oldest</span>
+                  <span>Newest</span>
+                </div>
+              </div>
+            </section>
+
+            <section className="panel history-panel" aria-labelledby="history-heading">
+              <div className="panel-heading">
+                <h2 id="history-heading">Reading history</h2>
+                <span>
+                  {readings.length} {readings.length === 1 ? 'reading' : 'readings'}
+                </span>
+              </div>
+              <div className="table-scroll">
+                <table aria-labelledby="history-heading">
+                  <thead>
+                    <tr>
+                      <th scope="col">Received</th>
+                      <th scope="col">Speed (km/h)</th>
+                      <th scope="col">Headlights</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {readings.map((reading) => (
+                      <tr key={reading.receivedAt}>
+                        <td>
+                          <time dateTime={reading.receivedAt}>
+                            {new Date(reading.receivedAt).toLocaleString()}
+                          </time>
+                        </td>
+                        <td>{reading.speedKph}</td>
+                        <td>{formatHeadlights(reading.headlightsOn)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </>
+        )}
+      </main>
+    </div>
   )
+}
+
+function formatHeadlights(headlightsOn: boolean | null) {
+  if (headlightsOn === null) {
+    return 'Unknown'
+  }
+
+  return headlightsOn ? 'On' : 'Off'
 }
 
 export default App
