@@ -1,11 +1,17 @@
 import { useEffect, useState } from 'react'
 
-type VehicleProfile = {
+export type VehicleProfile = {
   deviceId: string
   displayName: string | null
 }
 
-export default function VehicleProfileEditor({ deviceId }: { deviceId: string }) {
+export default function VehicleProfileEditor({
+  deviceId,
+  onSaved,
+}: {
+  deviceId: string
+  onSaved: (profile: VehicleProfile) => void
+}) {
   const [profile, setProfile] = useState<VehicleProfile | null>(null)
   const [draftName, setDraftName] = useState('')
   const [loadError, setLoadError] = useState('')
@@ -66,6 +72,7 @@ export default function VehicleProfileEditor({ deviceId }: { deviceId: string })
       setProfile(result)
       setDraftName(result.displayName ?? '')
       setSaved(true)
+      onSaved(result)
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Request failed')
     } finally {

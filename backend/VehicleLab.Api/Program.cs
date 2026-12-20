@@ -1,3 +1,4 @@
+using VehicleLab.Api.Models;
 using VehicleLab.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -35,6 +36,11 @@ app.MapGet(
         Results.Ok(telemetryStore.GetDeviceIds()));
 
 app.MapGet(
+    "/vehicles/profiles",
+    (LatestTelemetryStore telemetryStore) =>
+        Results.Ok(telemetryStore.GetVehicleProfiles()));
+
+app.MapGet(
     "/vehicles/{deviceId}/profile",
     (string deviceId, LatestTelemetryStore telemetryStore) =>
     {
@@ -44,11 +50,7 @@ app.MapGet(
             return Results.NotFound();
         }
 
-        return Results.Ok(new
-        {
-            deviceId = vehicle.DeviceId,
-            displayName = vehicle.DisplayName
-        });
+        return Results.Ok(vehicle);
     });
 
 app.MapPut(
@@ -69,7 +71,7 @@ app.MapPut(
             return Results.NotFound();
         }
 
-        return Results.Ok(new { deviceId, displayName });
+        return Results.Ok(new VehicleProfile(deviceId, displayName));
     });
 
 app.Run();

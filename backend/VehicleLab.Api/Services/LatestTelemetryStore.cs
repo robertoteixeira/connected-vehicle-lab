@@ -173,7 +173,30 @@ public sealed class LatestTelemetryStore
         return deviceIds;
     }
 
-    public (string DeviceId, string? DisplayName)? GetVehicleProfile(string deviceId)
+    public IReadOnlyList<VehicleProfile> GetVehicleProfiles()
+    {
+        using var connection = new SqliteConnection(connectionString);
+        connection.Open();
+
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT latest.device_id, profile.display_name
+            FROM latest_telemetry AS latest
+            LEFT JOIN vehicle_profiles AS profile ON profile.device_id = latest.device_id
+            ORDER BY latest.device_id;
+            """;
+
+        using var reader = command.ExecuteReader();
+        var profiles = new List<VehicleProfile>();
+        while (reader.Read())
+        {
+            profiles.Add(new VehicleProfile(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1)));
+        }
+
+        return profiles;
+    }
+
+    public VehicleProfile? GetVehicleProfile(string deviceId)
     {
         using var connection = new SqliteConnection(connectionString);
         connection.Open();
@@ -193,7 +216,7 @@ public sealed class LatestTelemetryStore
             return null;
         }
 
-        return (reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1));
+        return new VehicleProfile(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1));
     }
 
     public bool SetVehicleDisplayName(string deviceId, string displayName)

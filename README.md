@@ -195,6 +195,8 @@ The backend also records accepted events in the `telemetry_history` table. Withi
 
 `GET /vehicles/{deviceId}/profile` returns a known device's ID and display name. The name is `null` until assigned. Use `PUT /vehicles/{deviceId}/profile` with a JSON object such as `{"displayName":"Bench ESP32"}` to set the name. The API trims the name, accepts 1–80 characters, and returns HTTP 404 for unknown devices with a valid request. SQLite stores names separately from telemetry.
 
+`GET /vehicles/profiles` lists device IDs and display names in device ID order. The web fleet uses this list to search by name or ID and updates the sidebar after a successful rename.
+
 ### C# formatting
 
 Formatting rules live in `backend/.editorconfig` (four spaces, LF line endings). Before committing C# changes, run:

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import VehicleProfileEditor from './VehicleProfileEditor'
+import VehicleProfileEditor, { type VehicleProfile } from './VehicleProfileEditor'
 
 type Reading = {
   deviceId: string
@@ -17,7 +17,7 @@ function App() {
   const [deviceId, setDeviceId] = useState(
     () => localStorage.getItem(deviceStorageKey) || 'VEH-547A6DCA4B70',
   )
-  const [deviceIds, setDeviceIds] = useState<string[]>([])
+  const [fleetProfiles, setFleetProfiles] = useState<VehicleProfile[]>([])
   const [deviceListError, setDeviceListError] = useState('')
   const [fleetSearch, setFleetSearch] = useState('')
   const [loadedDeviceId, setLoadedDeviceId] = useState('')
@@ -25,23 +25,31 @@ function App() {
   useEffect(() => {
     const controller = new AbortController()
 
-    async function loadDeviceIds() {
+    async function loadFleetProfiles() {
       try {
-        const response = await fetch('/vehicles', { signal: controller.signal })
+        const response = await fetch('/vehicles/profiles', { signal: controller.signal })
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`)
         }
 
-        const ids: string[] = await response.json()
-        setDeviceIds(ids)
+        const profiles: VehicleProfile[] = await response.json()
+        if (!controller.signal.aborted) {
+          setFleetProfiles((current) => {
+            const profilesById = new Map(profiles.map((profile) => [profile.deviceId, profile]))
+            for (const profile of current) {
+              profilesById.set(profile.deviceId, profile)
+            }
+            return Array.from(profilesById.values())
+          })
+        }
       } catch {
         if (!controller.signal.aborted) {
-          setDeviceListError('Could not load device suggestions. You can still enter an ID.')
+          setDeviceListError('Could not load the fleet. You can still enter a device ID.')
         }
       }
     }
 
-    void loadDeviceIds()
+    void loadFleetProfiles()
     return () => controller.abort()
   }, [])
 
@@ -72,7 +80,11 @@ function App() {
   }
 
   const searchTerm = fleetSearch.trim().toLowerCase()
-  const matchingDevices = deviceIds.filter((id) => id.toLowerCase().includes(searchTerm))
+  const matchingDevices = fleetProfiles.filter(
+    ({ deviceId, displayName }) =>
+      deviceId.toLowerCase().includes(searchTerm) ||
+      displayName?.toLowerCase().includes(searchTerm),
+  )
   const latestReading = readings?.[0]
   const chartReadings = readings?.slice().reverse() ?? []
 
@@ -90,12 +102,12 @@ function App() {
         <input
           id="fleet-search"
           type="search"
-          placeholder="Filter by device ID"
+          placeholder="Filter by name or device ID"
           value={fleetSearch}
           onChange={(event) => setFleetSearch(event.target.value)}
         />
 
-        {deviceIds.length > 0 && matchingDevices.length === 0 && (
+        {fleetProfiles.length > 0 && matchingDevices.length === 0 && (
           <p className="sidebar-message">No devices match your search.</p>
         )}
         {deviceListError && (
@@ -105,7 +117,7 @@ function App() {
         )}
 
         <ul className="fleet-list">
-          {matchingDevices.map((id) => (
+          {matchingDevices.map(({ deviceId: id, displayName }) => (
             <li key={id}>
               <button
                 type="button"
@@ -119,7 +131,10 @@ function App() {
                 }}
               >
                 <span className="device-marker" aria-hidden="true" />
-                <span>{id}</span>
+                <span className="fleet-device-label">
+                  <span>{displayName ?? id}</span>
+                  {displayName && <span className="fleet-device-id">{id}</span>}
+                </span>
               </button>
             </li>
           ))}
@@ -154,7 +169,7 @@ function App() {
                 type="text"
               />
               <datalist id="known-devices">
-                {deviceIds.map((id) => (
+                {fleetProfiles.map(({ deviceId: id }) => (
                   <option key={id} value={id} />
                 ))}
               </datalist>
@@ -186,7 +201,21 @@ function App() {
           </p>
         )}
 
-        {loadedDeviceId && <VehicleProfileEditor key={loadedDeviceId} deviceId={loadedDeviceId} />}
+        {loadedDeviceId && (
+          <VehicleProfileEditor
+            key={loadedDeviceId}
+            deviceId={loadedDeviceId}
+            onSaved={(savedProfile) => {
+              setFleetProfiles((current) =>
+                current.some((profile) => profile.deviceId === savedProfile.deviceId)
+                  ? current.map((profile) =>
+                      profile.deviceId === savedProfile.deviceId ? savedProfile : profile,
+                    )
+                  : [...current, savedProfile],
+              )
+            }}
+          />
+        )}
 
         {latestReading && (
           <section aria-labelledby="latest-reading">
