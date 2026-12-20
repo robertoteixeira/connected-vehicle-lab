@@ -342,3 +342,20 @@ tbody tr:hover {
     padding-inline: 12px;
   }
 }
+
+.vehicle-profile {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 18px 20px;
+}
+
+.vehicle-profile h2,
+.profile-device-id {
+  overflow-wrap: anywhere;
+}
+
+.profile-device-id {
+  color: var(--muted);
+  font-size: 0.85rem;
+}

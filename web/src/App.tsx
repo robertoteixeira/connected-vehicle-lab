@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import VehicleProfileEditor from './VehicleProfileEditor'
 
 type Reading = {
   deviceId: string
@@ -19,6 +20,7 @@ function App() {
   const [deviceIds, setDeviceIds] = useState<string[]>([])
   const [deviceListError, setDeviceListError] = useState('')
   const [fleetSearch, setFleetSearch] = useState('')
+  const [loadedDeviceId, setLoadedDeviceId] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -46,6 +48,7 @@ function App() {
   async function loadHistory(selectedId: string) {
     const requestedDeviceId = selectedId.trim()
 
+    setLoadedDeviceId(requestedDeviceId)
     setLoading(true)
     setError('')
 
@@ -144,6 +147,7 @@ function App() {
                 disabled={loading}
                 onChange={(event) => {
                   setDeviceId(event.target.value)
+                  setLoadedDeviceId('')
                   setReadings(null)
                   setError('')
                 }}
@@ -181,6 +185,8 @@ function App() {
             No readings yet for this vehicle.
           </p>
         )}
+
+        {loadedDeviceId && <VehicleProfileEditor key={loadedDeviceId} deviceId={loadedDeviceId} />}
 
         {latestReading && (
           <section aria-labelledby="latest-reading">
